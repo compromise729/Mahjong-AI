@@ -71,7 +71,7 @@ button.tile:not(.tile-standing):hover:not(:disabled){background:none;transform:t
 .no-selection{font-size:12px;color:#939a8c}
 .action-description{font-size:12px;margin:7px 0 12px;height:20px;color:#65715d}
 .primary-button{width:100%;background:#4d704d;border-color:#4d704d;color:#fff;padding:11px 18px;font-size:13px;border-radius:7px}
-.primary-button:hover:not(:disabled){background:#3d613c}
+:is(.primary-button,.decision-apply):hover:not(:disabled){background:#3d613c}
 .record-feedback{font-size:10px;color:#7c8673;line-height:1.65;margin-top:8px;min-height:33px;text-align:left}
 .record-feedback.error{color:#a04634}
 .recent-events{padding-left:15px;border-left:1px solid #e2e7d9;min-height:210px}
