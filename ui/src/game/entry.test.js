@@ -2,6 +2,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as entry from './entry.js';
 
+test('a mouse double click confirms only the same hand slot',()=>{
+  const discard={player:'self',type:'discard',tile:'tong-5'};
+  const mouse={touch:false,clickCount:2};
+  assert.ok(entry.confirmsOwnDiscard(discard,12,'tong-5',12,mouse));
+  assert.ok(!entry.confirmsOwnDiscard(discard,12,'tong-5',12,{...mouse,clickCount:1}));
+  assert.ok(!entry.confirmsOwnDiscard(discard,12,'tong-5',13,mouse));
+  assert.ok(!entry.confirmsOwnDiscard(discard,12,'tong-5',12,{...mouse,clickCount:3}));
+});
+
+test('a second tap can confirm a draw without a timer, but changing selection cannot',()=>{
+  const discard={player:'self',type:'discard',tile:'tong-5'};
+  const tap={touch:true,clickCount:1};
+  assert.ok(entry.confirmsOwnDiscard(discard,13,'tong-5',13,tap));
+  assert.ok(!entry.confirmsOwnDiscard(discard,undefined,'tong-5',13,tap));
+  assert.ok(!entry.confirmsOwnDiscard(discard,12,'tong-5',13,tap));
+  assert.ok(!entry.confirmsOwnDiscard(discard,13,'wan-3',13,tap));
+  assert.ok(!entry.confirmsOwnDiscard({...discard,player:'left'},13,'tong-5',13,tap));
+  assert.ok(!entry.confirmsOwnDiscard({...discard,type:'draw'},13,'tong-5',13,tap));
+});
+
 test('discard recording advances left to self to right to top to left',()=>{
   let input={player:'left',type:'discard',tile:'wan-9',source:''};
   for(const [player,type] of [['self','draw'],['right','discard'],['top','discard'],['left','discard']]){

@@ -19,12 +19,16 @@ for(const id of ['top','left','right']){
     const before=winType==='discard'?applyEvent(applyEvent(game(),{player:'self',type:'draw',tile:'wan-8'}),{player:'self',type:'discard',tile:'wan-9'}):applyEvent(game(),{player:id,type:'draw'});
     const state=applyEvent(before,{player:id,type:'win',winType,tile:'wan-9',...(winType==='discard'?{source:'self'}:{})});
     const html=seat(render(state),id);
+    const group=html.match(/class="laid-backs">([\s\S]*?)<\/div>/)?.[1]??'';
+    assert.equal(count(group,/tile-back/g),concealedCount(state.players[id]));
+    assert.doesNotMatch(group,/opponent-win/);
     assert.equal(count(html,/class="tile tile-back  tile-flat /g),concealedCount(state.players[id]));
     assert.equal(count(html,/class="tile   tile-flat /g),1);
     assert.equal(count(html,/tile-standing/g),0);
     assert.match(html,/wan-9\.svg/);
     if(winType==='discard')assert.equal(count(render(state),/src="\/tiles\/wan-9\.svg/g),1,'winning physical tile must leave the visible river');
     const restored=seat(render(undo(state)),id);
+    assert.doesNotMatch(restored,/laid-backs/);
     assert.equal(count(restored,/tile-standing /g),concealedCount(before.players[id]));
     assert.equal(count(restored,/opponent-win/g),0);
   });

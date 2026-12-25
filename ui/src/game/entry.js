@@ -1,5 +1,12 @@
 const NEXT_SEAT={left:'self',self:'right',right:'top',top:'left'};
 
+// An automatic suggestion or a matching face elsewhere in the hand never
+// counts as the first tap. Mouse clicks use the system double-click interval.
+export function confirmsOwnDiscard(entry,selectedSlot,tile,slot,{touch,clickCount}){
+  return entry.player==='self'&&entry.type==='discard'&&entry.tile===tile&&
+    selectedSlot!=null&&selectedSlot===slot&&(touch||clickCount===2);
+}
+
 export function setupHand(state){
   const own=state.players.self,hand=[...own.hand];
   if(own.won){hand.push(own.win.tile);return hand;}

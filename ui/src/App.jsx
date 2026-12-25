@@ -6,7 +6,7 @@ import { HandSetup } from './components/HandSetup.jsx';
 import { DecisionPanel } from './components/DecisionPanel.jsx';
 import { observe } from './game/decision/observation.js';
 import { createDemoGame, applyEvent, initializeGame, undo, PLAYER_NAMES, EVENT_NAMES, tileName } from './game/state.js';
-import { afterRecord, selectSeat, claimEntry } from './game/entry.js';
+import { afterRecord, selectSeat, claimEntry, confirmsOwnDiscard } from './game/entry.js';
 
 function Rules({onClose}) {
   return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><section className="rules-dialog" role="dialog" aria-modal="true" aria-labelledby="rules-title">
@@ -23,7 +23,7 @@ function Rules({onClose}) {
 
 export function App() {
   const [state,setState]=useState(createDemoGame);
-  const [entry,setEntry]=useState({player:'self',type:'discard',tile:'tong-5',source:''});
+  const [entry,setEntry]=useState({player:'self',type:'discard',tile:null,source:''});
   const [setup,setSetup]=useState(false);
   const [rules,setRules]=useState(false);
   const [error,setError]=useState('');
@@ -63,10 +63,21 @@ export function App() {
       setSelectedSlot(undefined);
     }catch(e){setError(e.message);submissionLock.current=false;}
   };
+  const selectOwnTile=(tile,slot,event)=>{
+    const {pointerType,sourceCapabilities}=event.nativeEvent;
+    const touch=pointerType==='touch'||sourceCapabilities?.firesTouchEvents||
+      (!pointerType&&event.detail>0&&window.matchMedia('(pointer: coarse)').matches);
+    const discard={player:'self',type:'discard',tile,source:''};
+    if(confirmsOwnDiscard(entry,selectedSlot,tile,slot,{touch,clickCount:event.detail})){
+      recordEvent(discard);
+    }else{
+      updateEntry(discard,slot);
+    }
+  };
   const showSetup=()=>{setRules(false);setSetup(true);};
   return <main>
     <header className={`app-header ${state.finished?'has-ended':''}`}><div className="brand"><h1>川麻<span> · </span>决策助手</h1><span className="mode-badge">手动记录 · 四川血战</span></div>{state.finished&&<div className="round-ended-status" role="status">对局结束</div>}<div className="header-tools"><nav aria-label="工具"><button onClick={()=>setRules(true)}><BookOpenIcon size={20}/>规则</button><button onClick={showSetup}><GearSixIcon size={20}/>设置</button></nav><div className="wall-status" role="status" aria-label="剩余牌墙" title="起手发牌后55张；摸牌和杠后补牌减1，撤销会恢复。"><span>剩余牌墙</span><strong>{state.wallRemaining??'—'}<small>张</small></strong></div></div></header>
-    <Table state={state} selectedPlayer={entry.player} selectedTile={entry.tile} selectedSlot={selectedSlot} onSelectPlayer={player=>{if(!state.finished&&!state.players[player].won)updateEntry(selectSeat(entry,player,state));}} onSelectOwnTile={(tile,slot)=>updateEntry({player:'self',type:'discard',tile,source:''},slot)}/>
+    <Table state={state} selectedPlayer={entry.player} selectedTile={entry.tile} selectedSlot={selectedSlot} handError={selectedSlot!=null?error:''} onSelectPlayer={player=>{if(!state.finished&&!state.players[player].won)updateEntry(selectSeat(entry,player,state));}} onSelectOwnTile={selectOwnTile}/>
     <DecisionPanel state={state} onSelectDiscard={tile=>updateEntry({player:'self',type:'discard',tile,source:''})} onRespond={(event,stateKey)=>{if(observe(state).stateKey!==stateKey){setError('牌局已变化，请使用更新后的建议。');return;}recordEvent(event);}}/>
     <EventEntry state={state} entry={entry} setEntry={updateEntry} onRecord={()=>recordEvent(entry)} onRespond={recordEvent} onUndo={()=>{const last=state.events.at(-1);const previous=undo(state);setState(previous);const restored=last?.type==='setup'||last?.type==='pass'?(previous.events.at(-1)?.type&&previous.events.at(-1).type!=='setup'?afterRecord(previous.events.at(-1),previous):{player:'self',type:previous.players.self.hand.length===14-previous.players.self.melds.length*3?'discard':'draw',tile:null,source:''}):{player:last.player,type:last.type,tile:last.type==='win'?last.tile:null,source:last.source??'',...(last.type==='win'?{winType:last.winType}:{})};updateEntry(['pung','openKong'].includes(last?.type)||last?.type==='win'&&last.winType==='discard'?claimEntry(restored,last.type,previous):restored);setMessage('已撤销上一步，牌桌恢复到记录之前。');}} onSetup={showSetup} error={error} message={message}/>
     {setup&&<HandSetup state={state} onClose={()=>setSetup(false)} onSave={options=>{setState(initializeGame(state,options));setSetup(false);updateEntry({player:options.dealerSeat,type:'discard',tile:null,source:''});setMessage(`手牌设置已保存，由${PLAYER_NAMES[options.dealerSeat]}先出牌。`);}}/>}

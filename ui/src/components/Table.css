@@ -15,6 +15,7 @@
   --side-back: url('/tiles/bodies/side-back-35.png');
   --river-side: url('/tiles/bodies/river-side-35.png');
   --tilt: 35deg;
+  --far-flat-scale: .78;
   --end-rise: .11;
   --rise: .175;
   container-type: inline-size;
@@ -44,8 +45,6 @@
   content: ''; position: absolute; inset: 14% 17%; border: 2px solid #123e2d70;
   pointer-events: none;
 }
-.immersive-table .table-caption { z-index: 3; top: 22px; left: 24px; color: #b2c7b5; flex-direction: column; align-items: flex-start; gap: 7px; font-size: 13px; }
-.immersive-table .table-caption span+span { color: #93ad9b; font-size: 10px; }
 .immersive-table .table-seat-label { position: absolute; z-index: 4; }
 .immersive-table .label-top { top: 18px; right: 12%; }
 .immersive-table .label-left { left: 18px; top: 43%; }
@@ -87,11 +86,19 @@
   position: absolute; display: flex; width: max-content; height: auto;
   align-items: center; gap: calc(var(--unit)*1.04);
 }
-.immersive-table .player-top { left: 50%; top: 13%; transform: translate(-50%,-50%); }
+.immersive-table .player-top {
+  left: 50%; top: 13%; transform: translate(-50%,-50%);
+  transform-style: preserve-3d;
+}
+/* Reduce the far row's perspective flare as a group. Keep 10deg of depth
+   and restore the felt's foreshortening, anchored below the ivory lip. */
+.immersive-table .player-top .public-tiles,
+.immersive-table .player-top.player-won .concealed-tiles {
+  transform-origin: center 125%;
+  transform: rotateX(calc(10deg - var(--tilt))) scaleY(var(--far-flat-scale));
+}
 /* The crown and back are already projected into a single upright plane.
-   Undo the felt tilt once for the entire row, including its separate draw.
-   Exposed sets and a winner's face-down tiles stay parallel to the felt. */
-.immersive-table .player-top:not(.player-won) { transform-style: preserve-3d; }
+   Undo the felt tilt once for the entire row, including its separate draw. */
 .immersive-table .player-top:not(.player-won) .concealed-tiles {
   /* Keep the rounded foot and its contact shadow above the felt plane. */
   transform-origin: center 116%;
@@ -101,7 +108,7 @@
   --span: calc(var(--table-height)*.63);
   top: 46%; right: auto; transform: translate(-50%,-50%) rotate(90deg); transform-origin: center;
 }
-.immersive-table .player-left { left: var(--rail-inset); --shell: var(--standing-left); }
+.immersive-table .player-left { left: var(--rail-inset); --shell: var(--standing-left); --draw-gap: calc(var(--unit)*1.24); }
 .immersive-table .player-right { left: calc(100% - var(--rail-inset)); --shell: var(--standing-right); }
 .immersive-table .opponent .concealed-tiles,
 .immersive-table .opponent .public-tiles,
@@ -118,7 +125,7 @@
   width: var(--unit); height: calc(1.35*var(--unit)); opacity: 1;
 }
 .immersive-table .opponent .opponent-draw { margin-right: var(--draw-gap); }
-.immersive-table .player-left .opponent-draw { margin: 0 0 0 calc(var(--unit)*1.24); z-index: 20; }
+.immersive-table .player-left .opponent-draw { margin: 0 0 0 var(--draw-gap); z-index: 20; }
 .immersive-table .player-right .opponent-draw { margin-right: calc(var(--unit)*1.24); }
 .immersive-table .player-won .opponent-win { margin-right: calc(var(--unit)*.55); }
 .immersive-table .player-left.player-won .opponent-win { margin: 0 0 0 calc(var(--unit)*.55); }
@@ -173,8 +180,20 @@
   box-shadow: 1px 3px 5px #061d16a3; z-index: -1; pointer-events: none;
 }
 .immersive-table .tile-standing, .immersive-table .tile-flat { isolation: isolate; }
-.immersive-table :is(.player-left,.player-right) .tile-standing::after {
+.immersive-table .player-right .tile-standing::after {
   inset: 28% -12%; border-radius: 50%; box-shadow: 3px 0 7px 2px #061d1680;
+}
+/* With the left rail rotated 90 degrees, negative local Y is screen-right.
+   Keep the shadow on the felt, behind the row and clear of the draw gap. */
+.immersive-table .player-left .tile-standing::after { content: none; }
+.immersive-table .player-left:not(.player-won) :is(.concealed-tiles,.opponent-draw)::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  inset: 4% calc(-.38 * var(--unit)) 57% calc(.38 * var(--unit));
+  border-radius: calc(.1 * var(--unit));
+  background: #09251c55; box-shadow: 0 -2px 5px #061d1680;
+}
+.immersive-table .player-left:not(.player-won) .concealed-tiles:has(>.opponent-draw)::before {
+  right: calc(var(--draw-gap) + .62 * var(--unit));
 }
 .immersive-table .tile-flat {
   --shell: var(--flat-face);
@@ -198,6 +217,31 @@
 .immersive-table .player-right .tile-flat::before { transform: scaleY(-1); }
 .immersive-table :is(.player-left,.player-right,.river-left,.river-right) .tile-flat::after {
   inset: 5% -12% 5% 15%; box-shadow: 3px 0 4px #061d16a6;
+}
+/* Adjacent bevels already shade the seams. Cast one shadow on the felt
+   so individual tile shadows never darken the next tile's edge. */
+.immersive-table .laid-backs {
+  position: relative; display: flex; flex-direction: inherit; --body-width: var(--unit);
+}
+.immersive-table .meld-tiles { --body-width: var(--meld-width); }
+.immersive-table :is(.laid-backs,.meld-tiles) > .tile-flat::after {
+  content: none;
+}
+.immersive-table :is(.laid-backs,.meld-tiles)::before {
+  content: ""; position: absolute; pointer-events: none; z-index: -1;
+  inset: 18% calc(.045 * var(--body-width)) -10%; border-radius: calc(.09 * var(--body-width));
+  background: #061d1640; box-shadow: 1px 3px 5px #061d1699;
+}
+.immersive-table :is(.player-left,.player-right) :is(.laid-backs,.meld-tiles)::before {
+  top: 5%; bottom: 5%;
+  transform: translateX(calc(var(--rise) * var(--body-width)));
+  box-shadow: 3px 0 4px #061d1699;
+}
+/* Carry the fine contact line through the pale lip, fading at both radii. */
+.immersive-table .player-top .laid-backs > .tile + .tile::after {
+  content: ""; inset: -5% 0 -9% auto; width: 1px; transform: translateX(50%);
+  z-index: 1; box-shadow: none; border-radius: 0;
+  background: linear-gradient(transparent, #092c202e 6% 82%, #10271e47 94%, transparent);
 }
 .immersive-table .tile-flat>img, .immersive-table .opponent .concealed-tiles .tile-flat>img,
 .immersive-table .hand-tiles .tile-standing>img {
@@ -251,13 +295,25 @@
 }
 .immersive-table .hand-tiles .tile-standing {
   width: var(--unit); aspect-ratio: 1/1.44; border-radius: 10% / 7%;
+  touch-action: manipulation; user-select: none;
   background: url('/tiles/bodies/own.png') center/100% 100% no-repeat;
   transition: transform 135ms ease-out; opacity: 1;
 }
 .immersive-table .hand-tiles .tile-standing>img { top: 8%; height: 92%; }
 .immersive-table .hand-tiles .tile-standing::after { box-shadow: 1px 4px 5px #0e201b90; }
-.immersive-table .hand-tiles button.tile:hover:not(:disabled) { transform: translateY(-7px); z-index: 1; }
+.immersive-table .hand-tiles button.tile-standing:where(:hover:not(:disabled),:focus-visible) {
+  transform: translateY(-7px); z-index: 1;
+}
+/* Keep the original lower edge clickable as the whole button lifts. */
+.immersive-table .hand-tiles button.tile-standing:is(:hover,.is-selected):not(:disabled)::before {
+  content: ""; position: absolute; inset: 100% 0 auto; height: 7px;
+}
+.immersive-table .hand-tiles button.tile-standing.is-selected::before { height: 10px; }
 .immersive-table .hand-tiles button.tile.is-selected { transform: translateY(-10px); outline: 2px solid #ecce7b; outline-offset: 0; z-index: 2; }
+.immersive-table .hand-error {
+  position: absolute; bottom: 0; max-width: 95%; padding: 3px 10px;
+  border-radius: 5px; background: #302719; color: #ffe7ac; font-size: 12px;
+}
 .immersive-table .drawn-tile { margin-left: calc(var(--unit)*.32); }
 .immersive-table .drawn-tile>.drawn-tile-label { color: #e2ecd9; bottom: -21px; white-space: nowrap; font-size: 10px; }
 .immersive-table .empty-hand { color: #d8e6ce; }
@@ -307,6 +363,7 @@
     --side-back: url('/tiles/bodies/side-back-30.png');
     --river-side: url('/tiles/bodies/river-side-30.png');
     --tilt: 30deg;
+    --far-flat-scale: .83;
     --end-rise: .09;
     --rise: .1443;
   }
@@ -325,8 +382,6 @@
   .immersive-table .own-player .seat-badge { position: absolute; bottom: 106px; align-self: center; margin: 0; }
   .immersive-table .own-player .drawn-tile-label { font-size: 8px; left: auto; right: 0; }
   .immersive-table .meld-label { font-size: 8px; }
-  .immersive-table .table-caption { left: 12px; top: 13px; font-size: 10px; }
-  .immersive-table .table-caption span+span { display: none; }
   .immersive-table .label-top { top: 35px; right: 20px; }
   .immersive-table .label-left { left: 5px; top: auto; bottom: 111px; }
   .immersive-table .label-right { right: 5px; top: auto; bottom: 111px; }

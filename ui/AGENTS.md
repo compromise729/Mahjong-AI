@@ -80,3 +80,11 @@ Performance: own-hand hover must use a flat painted shell, not stacked 3D depth 
 - The supplied table screenshot guides the projection. The far standing row has a tall green back, a narrow ivory crown and consistent height across the row, including the separated draw. Keep that row upright independently of the felt tilt. Side-seat flat tiles show their short ends toward the table center and their near edges toward the viewer, mirrored between seats. Keep the original ink and game information.
 
 - On the far standing row, start each subtle seam below the top corner radius. Fade the seam into the individually rounded bottom corners. Keep one continuous contact shadow beneath all touching tiles. Only the separate draw has its own shadow. Avoid dark patches extending up the adjoining green backs.
+
+- Cast the left opponent's standing shadow to screen-right toward the table center. Hovering an own tile lifts the whole shell and original ink together. Keep the ivory bevel and green lip visible, and let the selected height take precedence over hover.
+
+- Double-click an own tile to discard with a mouse. On touch, lift the tile on first tap and discard only on a second tap on that same physical slot, including a separated draw. Switching copies selects the new slot. Keep normal game validation, manual confirmation and undo.
+
+- Keep perspective gentle across the far player's laid-down tiles, including the win tile and melds. Preserve visible thickness without pulling the outer edges sideways.
+
+- Leave the upper-left corner of the table free of captions. Give each touching group of laid tiles one even contact shadow with subtle seams and keep the winning tile separate.
