@@ -4,7 +4,7 @@ import { analyzeWaitValues } from '../game/waits.js';
 import { tileName } from '../game/state.js';
 
 export function WaitsPanel({state,discardTile}) {
-  const result=analyzeWaitValues(state,{discardTile});
+  const result=useMemo(()=>analyzeWaitValues(state,{discardTile}),[state,discardTile]);
   return <section className={`waits-panel ${result.status}`} aria-label="听牌分析">
     <div className="waits-heading"><LightbulbIcon size={20}/><h3>听牌</h3><p role="status">{result.status==='waiting'&&discardTile?`打出${tileName(discardTile)}后可听：`:result.message}</p></div>
     {result.waits.length>0&&<>
@@ -18,3 +18,4 @@ export function WaitsPanel({state,discardTile}) {
     </>}
   </section>;
 }
+import { useMemo } from 'react';

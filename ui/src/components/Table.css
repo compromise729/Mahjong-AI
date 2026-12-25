@@ -1,0 +1,354 @@
+/* A single 3D table plane: tile height is perpendicular to the felt. */
+.mahjong-table.immersive-table {
+  --table-height: clamp(680px, 63vw, 900px);
+  --public-width: clamp(30px, 3cqw, 42px);
+  --rail-inset: 9%;
+  --hub-y: 50%;
+  --hub-width: clamp(175px, 17.5cqw, 246px);
+  --hub-height: var(--hub-width);
+  --standing-top: url('/tiles/bodies/standing-top-35.png');
+  --standing-left: url('/tiles/bodies/standing-left-35.png');
+  --standing-right: url('/tiles/bodies/standing-right-35.png');
+  --flat-face: url('/tiles/bodies/flat-face-35.png');
+  --flat-back: url('/tiles/bodies/flat-back-35.png');
+  --side-face: url('/tiles/bodies/side-face-35.png');
+  --side-back: url('/tiles/bodies/side-back-35.png');
+  --river-side: url('/tiles/bodies/river-side-35.png');
+  --tilt: 35deg;
+  --end-rise: .11;
+  --rise: .175;
+  container-type: inline-size;
+  height: var(--table-height);
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: #181c19;
+  overflow: hidden;
+  isolation: isolate;
+}
+.immersive-table .table-perspective {
+  position: absolute; inset: -8% 0 -3.5%;
+  perspective: max(1650px, 120cqw); perspective-origin: 50% 44%;
+  pointer-events: none;
+}
+.immersive-table .table-surface {
+  position: absolute; inset: 0 8%;
+  background: radial-gradient(ellipse at 48% 42%, #326b50, #24563f 75%, #1e4937);
+  border: 20px solid #302c25;
+  border-radius: 9px;
+  box-shadow: 0 0 0 7px #121713, inset 0 0 0 5px #3c7055, inset 0 0 65px #103f2b45;
+  transform: rotateX(var(--tilt));
+  transform-style: preserve-3d;
+}
+.immersive-table .table-surface::before {
+  content: ''; position: absolute; inset: 14% 17%; border: 2px solid #123e2d70;
+  pointer-events: none;
+}
+.immersive-table .table-caption { z-index: 3; top: 22px; left: 24px; color: #b2c7b5; flex-direction: column; align-items: flex-start; gap: 7px; font-size: 13px; }
+.immersive-table .table-caption span+span { color: #93ad9b; font-size: 10px; }
+.immersive-table .table-seat-label { position: absolute; z-index: 4; }
+.immersive-table .label-top { top: 18px; right: 12%; }
+.immersive-table .label-left { left: 18px; top: 43%; }
+.immersive-table .label-right { right: 18px; top: 43%; }
+.immersive-table .seat-badge { min-width: 75px; padding: 10px 12px; background: #152d24e6; border: 1px solid #7c9e713b; border-radius: 9px; box-shadow: 0 3px 8px #06130f30; gap: 7px; }
+.immersive-table .seat-badge:disabled { opacity: 1; }
+.immersive-table .seat-badge:hover:not(:disabled) { background: #365d42; }
+.immersive-table .seat-selected { outline: 2px solid #cebd7c; outline-offset: 2px; }
+.immersive-table .seat-name { color: #efe9d3; font-size: 18px; }
+.immersive-table .hand-count { color: #bdd0bb; font-size: 10px; }
+.immersive-table .missing-badge { font-size: 10px; padding: 4px 8px; }
+.immersive-table .label-left .seat-badge, .immersive-table .label-right .seat-badge { flex-direction: column; }
+.immersive-table .table-center {
+  position: absolute; top: var(--hub-y); left: 50%; transform: translate(-50%, -50%) translateZ(2px);
+  width: var(--hub-width); height: var(--hub-height); border: 6px solid #41434a; border-radius: 12px;
+  background: linear-gradient(135deg, #34363e, #1d2028 48%, #30333c); box-shadow: 0 5px 0 #0b1218, inset 0 0 0 2px #545661; color: #9ac6bc;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+}
+.immersive-table .table-center::before { content: ''; position: absolute; inset: 20%; background: #090f12; border: 1px solid #3d464a; border-radius: 5px; }
+.immersive-table .table-center-kicker { position: relative; font-size: 13px; letter-spacing: .15em; }
+.immersive-table .table-center strong { position: relative; font-size: 52px; font-weight: 500; line-height: 1.1; color: #a7e0d5; font-variant-numeric: tabular-nums; }
+.immersive-table .table-center>span:last-of-type { position: relative; }
+.immersive-table .table-center>span:last-of-type { font-size: 10px; }
+.immersive-table .center-seat { position: absolute; color: #d2d2dc; background: #555765; font-size: 12px; padding: 5px 10px; border-radius: 7px; text-align: center; }
+.immersive-table .center-top { top: 7px; left: 50%; width: 66%; transform: translateX(-50%); }
+.immersive-table .center-self { bottom: 7px; left: 50%; width: 66%; transform: translateX(-50%); }
+.immersive-table .center-left { left: 7px; top: 50%; height: 60%; width: 26px; writing-mode: vertical-rl; transform: translateY(-50%); padding: 8px 4px; }
+.immersive-table .center-right { right: 7px; top: 50%; height: 60%; width: 26px; writing-mode: vertical-rl; transform: translateY(-50%); padding: 8px 4px; }
+.immersive-table .center-seat.active { color: #f3dda6; background: #6c5931; }
+/* One centered flex row per player. Labels never contribute to the row
+   dimensions. Side seats rotate around the center, including all melds. */
+.immersive-table .opponent {
+  --draw-gap: calc(var(--unit)*.45);
+  --span: 64cqw;
+  --units: calc(var(--hand-count) + var(--meld-count)*.91 + var(--groups)*.64 + 1.4);
+  --unit: min(46px, 3.4cqw, var(--span)/var(--units));
+  --meld-width: calc(var(--unit)*.91);
+  --shell: var(--standing-top);
+  position: absolute; display: flex; width: max-content; height: auto;
+  align-items: center; gap: calc(var(--unit)*1.04);
+}
+.immersive-table .player-top { left: 50%; top: 13%; transform: translate(-50%,-50%); }
+/* The crown and back are already projected into a single upright plane.
+   Undo the felt tilt once for the entire row, including its separate draw.
+   Exposed sets and a winner's face-down tiles stay parallel to the felt. */
+.immersive-table .player-top:not(.player-won) { transform-style: preserve-3d; }
+.immersive-table .player-top:not(.player-won) .concealed-tiles {
+  /* Keep the rounded foot and its contact shadow above the felt plane. */
+  transform-origin: center 116%;
+  transform: rotateX(calc(-1 * var(--tilt)));
+}
+.immersive-table .player-left, .immersive-table .player-right {
+  --span: calc(var(--table-height)*.63);
+  top: 46%; right: auto; transform: translate(-50%,-50%) rotate(90deg); transform-origin: center;
+}
+.immersive-table .player-left { left: var(--rail-inset); --shell: var(--standing-left); }
+.immersive-table .player-right { left: calc(100% - var(--rail-inset)); --shell: var(--standing-right); }
+.immersive-table .opponent .concealed-tiles,
+.immersive-table .opponent .public-tiles,
+.immersive-table .meld-list,
+.immersive-table .meld-tiles,
+.immersive-table .opponent .opponent-draw {
+  position: relative; inset: auto; margin: 0; width: max-content; display: flex;
+  align-items: center; flex-direction: row; flex-wrap: nowrap; gap: 0;
+}
+.immersive-table .opponent:not(.player-left),
+.immersive-table .opponent:not(.player-left) :is(.concealed-tiles,.meld-list) { flex-direction: row-reverse; }
+.immersive-table .opponent .public-tiles:has(.meld-list:empty) { display: none; }
+.immersive-table .opponent .concealed-tiles .tile {
+  width: var(--unit); height: calc(1.35*var(--unit)); opacity: 1;
+}
+.immersive-table .opponent .opponent-draw { margin-right: var(--draw-gap); }
+.immersive-table .player-left .opponent-draw { margin: 0 0 0 calc(var(--unit)*1.24); z-index: 20; }
+.immersive-table .player-right .opponent-draw { margin-right: calc(var(--unit)*1.24); }
+.immersive-table .player-won .opponent-win { margin-right: calc(var(--unit)*.55); }
+.immersive-table .player-left.player-won .opponent-win { margin: 0 0 0 calc(var(--unit)*.55); }
+.immersive-table .meld-list { gap: calc(var(--unit)*.52); }
+.immersive-table .meld { position: relative; }
+.immersive-table .meld-tiles .tile { width: var(--meld-width); }
+.immersive-table .meld-label, .immersive-table .opponent-draw>.opponent-draw-label {
+  position: absolute; top: calc(100% + 6px); bottom: auto; left: 50%; right: auto;
+  transform: translateX(-50%); color: #d9e6d2; font-size: clamp(9px,.85cqw,12px);
+  letter-spacing: .08em; white-space: nowrap; line-height: 1.3;
+}
+.immersive-table :is(.player-top,.player-left) :is(.meld-label,.opponent-draw-label) {
+  top: auto; bottom: calc(100% + 6px);
+}
+.immersive-table :is(.player-left,.player-right) :is(.meld-label,.opponent-draw-label) {
+  transform: translateX(-50%) rotate(-90deg);
+  margin-block: calc(7px + var(--unit)*.1);
+}
+.immersive-table .opponent .opponent-win>.opponent-draw-label { color: #ffeaac; }
+.immersive-table .opponent-win>.tile { outline: none; }
+
+/* The pre-rendered bodies use the felt projection. Rotate only the ink for
+   opposite seats so highlights and thickness stay on the same world edge. */
+.immersive-table .tile { filter: none; background: none; }
+.immersive-table .tile-standing-shell, .immersive-table .tile-flat::before {
+  position: absolute; content: ""; pointer-events: none;
+  background: var(--shell) center/100% 100% no-repeat;
+}
+.immersive-table .tile-standing-shell { inset: -5.556% 0; }
+/* The far hand runs right to left. Only darken shared straight edges.
+   The ivory crown and rounded feet already have their own bevel shading. */
+.immersive-table .player-top .concealed-tiles > .tile-standing + .tile-standing::before {
+  content: ""; position: absolute; z-index: 1; pointer-events: none;
+  inset: 5% 0 5% auto; width: 1px; transform: translateX(50%);
+  background: linear-gradient(transparent, #04170e59 6% 94%, transparent);
+}
+/* The feet are individually rounded, but touching tiles cast a single
+   continuous shadow. Leave the gap before a separate draw clear. */
+.immersive-table .player-top .tile-standing::after { content: none; }
+.immersive-table .player-top:not(.player-won) :is(.concealed-tiles,.opponent-draw)::before {
+  content: ""; position: absolute; pointer-events: none; z-index: -1;
+  inset: auto 1px 0; height: 6%; border-radius: 3px;
+  background: #041e1766; box-shadow: 1px 2px 4px #041e1799;
+}
+.immersive-table .player-top:not(.player-won) .concealed-tiles:has(>.opponent-draw)::before {
+  left: calc(var(--unit) + var(--draw-gap) + 1px);
+}
+.immersive-table .player-top:not(.player-won) .opponent-draw-label { bottom: calc(100% + var(--unit)*.2); }
+.immersive-table :is(.player-left,.player-right) .tile-standing-shell { inset: 9.259% -50%; }
+.immersive-table .tile-standing::after, .immersive-table .tile-flat::after {
+  content: ""; position: absolute; inset: 12% 3% 1%; border-radius: 10%;
+  box-shadow: 1px 3px 5px #061d16a3; z-index: -1; pointer-events: none;
+}
+.immersive-table .tile-standing, .immersive-table .tile-flat { isolation: isolate; }
+.immersive-table :is(.player-left,.player-right) .tile-standing::after {
+  inset: 28% -12%; border-radius: 50%; box-shadow: 3px 0 7px 2px #061d1680;
+}
+.immersive-table .tile-flat {
+  --shell: var(--flat-face);
+  --offset-y: calc(-100% * var(--rise) / 1.35);
+  --offset-x: 0%;
+}
+.immersive-table .tile-flat.tile-back { --shell: var(--flat-back); }
+.immersive-table .tile-flat::before { inset: -12.963% 0; }
+.immersive-table .tile-flat::after { inset: 18% 4% -10%; }
+.immersive-table :is(.player-left,.player-right,.river-left,.river-right) .tile-flat {
+  --shell: var(--side-face);
+  --offset-x: calc(-100% * var(--rise));
+  --offset-y: calc(100% * var(--end-rise) / 1.35);
+}
+.immersive-table .player-right .tile-flat { --offset-y: calc(-100% * var(--end-rise) / 1.35); }
+.immersive-table :is(.river-left,.river-right) .tile-flat { --shell: var(--river-side); --end-rise: .05; }
+.immersive-table :is(.player-left,.player-right) .tile-flat.tile-back { --shell: var(--side-back); }
+.immersive-table :is(.player-left,.player-right,.river-left,.river-right) .tile-flat::before {
+  inset: -9.25926% -20%;
+}
+.immersive-table .player-right .tile-flat::before { transform: scaleY(-1); }
+.immersive-table :is(.player-left,.player-right,.river-left,.river-right) .tile-flat::after {
+  inset: 5% -12% 5% 15%; box-shadow: 3px 0 4px #061d16a6;
+}
+.immersive-table .tile-flat>img, .immersive-table .opponent .concealed-tiles .tile-flat>img,
+.immersive-table .hand-tiles .tile-standing>img {
+  position: absolute; width: 100%; height: 100%; inset: 0;
+  clip-path: inset(7.5% 7.5% 8.5%); mix-blend-mode: multiply;
+  transform: translate(var(--offset-x,0%),var(--offset-y,0%)) rotate(var(--ink-angle,0deg));
+}
+.immersive-table :is(.player-top,.player-right) { --ink-angle: 180deg; }
+/* Discards grow away from the common counter. Reverse the two far-facing
+   shells to keep the light and the near edge fixed in table coordinates. */
+.immersive-table .discard-area {
+  position: absolute; left: 50%; top: var(--hub-y); width: var(--hub-width);
+  height: var(--hub-height); transform: translate(-50%, -50%);
+  --river-inset: clamp(10px,1.4cqw,20px);
+  --river-space: calc(var(--table-height)*.35 - var(--hub-height)/2 - 32px);
+}
+.immersive-table .table-river { position: absolute; width: max-content; }
+.immersive-table .table-river .river {
+  --river-width: min(var(--public-width), (var(--river-space)/var(--rows, 1) - 2px)/1.35);
+  display: grid; grid-template-columns: repeat(6, var(--river-width)); gap: 2px 1px;
+}
+.immersive-table .river .tile { width: var(--river-width); }
+.immersive-table .river-top { top: calc(-1 * var(--river-inset)); left: 50%; transform: rotate(180deg) translateX(-50%); transform-origin: 0 0; }
+.immersive-table .river-self { top: calc(100% + var(--river-inset)); left: 50%; transform: translateX(-50%); }
+.immersive-table .river-left { left: calc(-1 * var(--river-inset)); top: 50%; transform: rotate(90deg) translateX(-50%); transform-origin: 0 0; }
+.immersive-table .river-right { left: calc(100% + var(--river-inset)); top: 50%; transform: rotate(-90deg) translateX(-50%); transform-origin: 0 0; }
+.immersive-table :is(.river-top,.river-right) { --rise: -.175; }
+.immersive-table .river-top .tile-flat::before,
+.immersive-table .river-top .tile-flat::after { transform: rotate(180deg); }
+.immersive-table .river-right .tile-flat::before,
+.immersive-table .river-right .tile-flat::after { transform: scaleX(-1); }
+
+/* The foreground uses one continuous row with the exposed groups flush
+   with its foot. Moving a tile never moves a stack of 3D layers. */
+.immersive-table .own-player {
+  position: absolute; display: flex; flex-direction: column; align-items: center;
+  --units: calc(var(--hand-count) + var(--meld-count)*.76 + var(--groups)*.43 + .7);
+  --unit: min(76px, 5.4cqw, (100cqw - 24px)/var(--units));
+  --meld-width: calc(var(--unit)*.76);
+  bottom: 8px; left: 0; right: 0; gap: 8px; z-index: 5; pointer-events: none;
+}
+.immersive-table .own-player .seat-badge {
+  pointer-events: auto; padding: 6px 14px; align-self: flex-start; margin-left: 18%;
+}
+.immersive-table .own-hand {
+  width: 100%; padding: 19px 10px 25px; overflow-x: auto; scrollbar-width: none; pointer-events: auto;
+}
+.immersive-table .own-hand::-webkit-scrollbar { display: none; }
+.immersive-table .hand-tiles {
+  display: flex; gap: 0; justify-content: center; align-items: flex-end; width: max-content; margin: 0 auto;
+}
+.immersive-table .hand-tiles .tile-standing {
+  width: var(--unit); aspect-ratio: 1/1.44; border-radius: 10% / 7%;
+  background: url('/tiles/bodies/own.png') center/100% 100% no-repeat;
+  transition: transform 135ms ease-out; opacity: 1;
+}
+.immersive-table .hand-tiles .tile-standing>img { top: 8%; height: 92%; }
+.immersive-table .hand-tiles .tile-standing::after { box-shadow: 1px 4px 5px #0e201b90; }
+.immersive-table .hand-tiles button.tile:hover:not(:disabled) { transform: translateY(-7px); z-index: 1; }
+.immersive-table .hand-tiles button.tile.is-selected { transform: translateY(-10px); outline: 2px solid #ecce7b; outline-offset: 0; z-index: 2; }
+.immersive-table .drawn-tile { margin-left: calc(var(--unit)*.32); }
+.immersive-table .drawn-tile>.drawn-tile-label { color: #e2ecd9; bottom: -21px; white-space: nowrap; font-size: 10px; }
+.immersive-table .empty-hand { color: #d8e6ce; }
+.immersive-table .hand-tiles .own-public {
+  position: static; max-width: none; margin-left: calc(var(--unit)*.57); transform: none;
+}
+.immersive-table .own-public .meld-list { gap: calc(var(--unit)*.37); max-height: none; overflow: visible; }
+.immersive-table .own-public .meld-tiles { transform: translateY(-10%) scaleY(.8); transform-origin: center bottom; }
+.immersive-table .own-public .meld-label { top: calc(100% + 7px); }
+
+@media (max-width: 1000px) {
+  .mahjong-table.immersive-table {
+    --table-height: 660px; --hub-width: clamp(128px,18cqw,170px); --public-width: clamp(21px,3.1cqw,30px);
+  }
+  .immersive-table .table-surface { inset-inline: 6%; border-width: 14px; }
+  .immersive-table .table-center strong { font-size: 28px; }
+  .immersive-table .center-seat { font-size: 10px; padding: 2px 5px; }
+  .immersive-table .center-top { top: 3px; }
+  .immersive-table .center-self { bottom: 3px; }
+  .immersive-table .center-left, .immersive-table .center-right { padding: 6px 1px; width: 18px; }
+  .immersive-table .center-left { left: 3px; }
+  .immersive-table .center-right { right: 3px; }
+  .immersive-table .table-center-kicker { font-size: 10px; }
+  .immersive-table .label-left { left: 10px; }
+  .immersive-table .label-right { right: 10px; }
+  .immersive-table .seat-badge { min-width: 60px; padding: 8px; }
+  .immersive-table .opponent { --unit: min(32px, 4cqw, var(--span)/var(--units)); }
+  .immersive-table .own-player { --unit: min(54px, 6cqw, (100cqw - 24px)/var(--units)); }
+}
+@media (min-width: 651px) and (max-width: 900px) {
+  .immersive-table .label-left, .immersive-table .label-right { top: auto; bottom: 120px; }
+  .immersive-table :is(.label-left,.label-right) .seat-badge { flex-direction: row; }
+  .immersive-table .seat-badge { min-width: 0; padding: 5px; gap: 4px; }
+  .immersive-table .seat-name { font-size: 14px; }
+  .immersive-table .own-player .seat-badge { position: absolute; bottom: 112px; align-self: center; margin: 0; }
+}
+@media (max-width: 650px) {
+  .mahjong-table.immersive-table {
+    --table-height: 560px; --rail-inset: 9.5%; --hub-width: clamp(94px, 26cqw, 130px);
+    --public-width: clamp(15px,4.35cqw,22px);
+    --standing-top: url('/tiles/bodies/standing-top-30.png');
+    --standing-left: url('/tiles/bodies/standing-left-30.png');
+    --standing-right: url('/tiles/bodies/standing-right-30.png');
+    --flat-face: url('/tiles/bodies/flat-face-30.png');
+    --flat-back: url('/tiles/bodies/flat-back-30.png');
+    --side-face: url('/tiles/bodies/side-face-30.png');
+    --side-back: url('/tiles/bodies/side-back-30.png');
+    --river-side: url('/tiles/bodies/river-side-30.png');
+    --tilt: 30deg;
+    --end-rise: .09;
+    --rise: .1443;
+  }
+  .immersive-table :is(.river-top,.river-right) { --rise: -.1443; }
+  .immersive-table .table-perspective { inset: -7% -9% 0; perspective: 1150px; }
+  .immersive-table .table-surface { inset-inline: 10%; border-width: 10px; }
+  .immersive-table .opponent { --unit: min(25px, var(--span)/var(--units)); --span: 87cqw; }
+  .immersive-table .player-top { top: 19%; }
+  .immersive-table .discard-area { --river-space: calc(134px - var(--hub-height)/2); }
+  .immersive-table :is(.river-left,.river-right) { --river-space: calc(35cqw - var(--hub-width)/2 - 20px); }
+  .immersive-table :is(.player-left,.player-right) :is(.meld-label,.opponent-draw-label) { margin-block: 5px; }
+  .immersive-table .player-left :is(.meld-label,.opponent-draw-label) { top: calc(100% + 4px); bottom: auto; }
+  .immersive-table .player-right :is(.meld-label,.opponent-draw-label) { bottom: calc(100% + 4px); top: auto; }
+  .immersive-table .player-left, .immersive-table .player-right { top: 49%; --span: 280px; }
+  .immersive-table .own-player { --unit: min(38px, (100cqw - 24px)/var(--units)); bottom: 5px; gap: 2px; }
+  .immersive-table .own-player .seat-badge { position: absolute; bottom: 106px; align-self: center; margin: 0; }
+  .immersive-table .own-player .drawn-tile-label { font-size: 8px; left: auto; right: 0; }
+  .immersive-table .meld-label { font-size: 8px; }
+  .immersive-table .table-caption { left: 12px; top: 13px; font-size: 10px; }
+  .immersive-table .table-caption span+span { display: none; }
+  .immersive-table .label-top { top: 35px; right: 20px; }
+  .immersive-table .label-left { left: 5px; top: auto; bottom: 111px; }
+  .immersive-table .label-right { right: 5px; top: auto; bottom: 111px; }
+  .immersive-table .label-left .seat-badge, .immersive-table .label-right .seat-badge { flex-direction: row; }
+  .immersive-table .label-left .hand-count, .immersive-table .label-right .hand-count { display: none; }
+  .immersive-table .seat-badge { min-width: 0; padding: 5px 7px; gap: 5px; }
+  .immersive-table .seat-name { font-size: 12px; }
+  .immersive-table :is(.label-left,.label-right) .seat-won { position: relative; }
+  .immersive-table :is(.label-left,.label-right,.own-player) .win-badge { position: absolute; bottom: calc(100% + 3px); }
+  .immersive-table .own-player .seat-badge { min-width: 0; padding: 5px 7px; }
+  .immersive-table .hand-count { font-size: 8px; }
+  .immersive-table .missing-badge { font-size: 8px; padding: 3px 5px; }
+  .immersive-table .table-center { border-width: 4px; }
+  .immersive-table .table-center-kicker { font-size: 8px; }
+  .immersive-table .table-center strong { font-size: 25px; }
+  .immersive-table .table-center>span:last-of-type { font-size: 8px; }
+  .immersive-table .center-seat { font-size: 7px; padding: 1px 4px; }
+  .immersive-table .center-top { top: 3px; }
+  .immersive-table .center-self { bottom: 3px; }
+  .immersive-table .center-left { left: 3px; width: 14px; padding: 2px; }
+  .immersive-table .center-right { right: 3px; width: 14px; padding: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .immersive-table .hand-tiles .tile-standing { transition: none; }
+}

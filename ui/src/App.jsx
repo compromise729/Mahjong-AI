@@ -29,7 +29,8 @@ export function App() {
   const [error,setError]=useState('');
   const [message,setMessage]=useState('');
   const submissionLock=useRef(false);
-  const updateEntry=next=>{setEntry(next);setError('');setMessage('');submissionLock.current=false;};
+  const [selectedSlot,setSelectedSlot]=useState();
+  const updateEntry=(next,slot)=>{setEntry(next);setSelectedSlot(slot);setError('');setMessage('');submissionLock.current=false;};
   useEffect(()=>{submissionLock.current=false;},[state]);
   useEffect(()=>{
     if(!setup&&!rules)return;
@@ -59,12 +60,13 @@ export function App() {
       const event=next.events.at(-1),detail=event.tile?tileName(event.tile):'（牌背）';
       setError('');setMessage(`已记录：${PLAYER_NAMES[input.player]}${event.heavenly?'天胡':EVENT_NAMES[input.type]}${detail}${next.finished?'，三家已胡，本局结束。':''}`);
       setEntry(afterRecord(input,next));
+      setSelectedSlot(undefined);
     }catch(e){setError(e.message);submissionLock.current=false;}
   };
   const showSetup=()=>{setRules(false);setSetup(true);};
   return <main>
     <header className={`app-header ${state.finished?'has-ended':''}`}><div className="brand"><h1>川麻<span> · </span>决策助手</h1><span className="mode-badge">手动记录 · 四川血战</span></div>{state.finished&&<div className="round-ended-status" role="status">对局结束</div>}<div className="header-tools"><nav aria-label="工具"><button onClick={()=>setRules(true)}><BookOpenIcon size={20}/>规则</button><button onClick={showSetup}><GearSixIcon size={20}/>设置</button></nav><div className="wall-status" role="status" aria-label="剩余牌墙" title="起手发牌后55张；摸牌和杠后补牌减1，撤销会恢复。"><span>剩余牌墙</span><strong>{state.wallRemaining??'—'}<small>张</small></strong></div></div></header>
-    <Table state={state} selectedPlayer={entry.player} selectedTile={entry.tile} onSelectPlayer={player=>{if(!state.finished&&!state.players[player].won)updateEntry(selectSeat(entry,player,state));}} onSelectOwnTile={tile=>updateEntry({player:'self',type:'discard',tile,source:''})}/>
+    <Table state={state} selectedPlayer={entry.player} selectedTile={entry.tile} selectedSlot={selectedSlot} onSelectPlayer={player=>{if(!state.finished&&!state.players[player].won)updateEntry(selectSeat(entry,player,state));}} onSelectOwnTile={(tile,slot)=>updateEntry({player:'self',type:'discard',tile,source:''},slot)}/>
     <DecisionPanel state={state} onSelectDiscard={tile=>updateEntry({player:'self',type:'discard',tile,source:''})} onRespond={(event,stateKey)=>{if(observe(state).stateKey!==stateKey){setError('牌局已变化，请使用更新后的建议。');return;}recordEvent(event);}}/>
     <EventEntry state={state} entry={entry} setEntry={updateEntry} onRecord={()=>recordEvent(entry)} onRespond={recordEvent} onUndo={()=>{const last=state.events.at(-1);const previous=undo(state);setState(previous);const restored=last?.type==='setup'||last?.type==='pass'?(previous.events.at(-1)?.type&&previous.events.at(-1).type!=='setup'?afterRecord(previous.events.at(-1),previous):{player:'self',type:previous.players.self.hand.length===14-previous.players.self.melds.length*3?'discard':'draw',tile:null,source:''}):{player:last.player,type:last.type,tile:last.type==='win'?last.tile:null,source:last.source??'',...(last.type==='win'?{winType:last.winType}:{})};updateEntry(['pung','openKong'].includes(last?.type)||last?.type==='win'&&last.winType==='discard'?claimEntry(restored,last.type,previous):restored);setMessage('已撤销上一步，牌桌恢复到记录之前。');}} onSetup={showSetup} error={error} message={message}/>
     {setup&&<HandSetup state={state} onClose={()=>setSetup(false)} onSave={options=>{setState(initializeGame(state,options));setSetup(false);updateEntry({player:options.dealerSeat,type:'discard',tile:null,source:''});setMessage(`手牌设置已保存，由${PLAYER_NAMES[options.dealerSeat]}先出牌。`);}}/>}

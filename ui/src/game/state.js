@@ -31,7 +31,8 @@ function validateCounts(state) {
     if (count>4) throw new Error(`${tileName(tile)}最多只有4张，请检查手牌、弃牌和碰杠记录。`);
   }
 }
-function snapshot(state) { const result=structuredClone(state); delete result.history; return result; }
+// commit keeps the existing undo stack. Clone only the current position.
+function snapshot({history,...position}) { return structuredClone(position); }
 function commit(before,after,event) {
   validateCounts(after);
   after.events.push({...event,id:after.nextId++});
@@ -97,7 +98,7 @@ export function applyEvent(state,event) {
   if(['openKong','addedKong','concealedKong'].includes(type)&&!(state.wallRemaining>0))throw new Error('牌墙无牌可补，不能杠牌。');
   if(id!=='self'&&['pung','openKong'].includes(type)&&canSelfWinOnDiscard(state))throw new Error('胡牌优先，请先处理自己的胡牌或明确过牌，再记录他家碰杠。');
   if (unknownDraw&&tile!=null) throw new Error('别家摸牌不填写具体牌面，只有自己摸牌选择牌面。');
-  const next=structuredClone(state),player=next.players[id],self=id==='self';
+  const next=snapshot(state),player=next.players[id],self=id==='self';
   const restCount=13-player.melds.length*3;
   if(!self&&['addedKong','concealedKong'].includes(type)&&!player.hasDrawn)throw new Error('请先记录该玩家摸牌，再记录补杠或暗杠。');
   if(type!=='win'&&type!=='pass'){
