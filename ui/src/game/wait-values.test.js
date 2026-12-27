@@ -40,8 +40,8 @@ test('all triplets and golden-hook combinations include exposed meld suits',()=>
   const pure=mixed.map(t=>t.replace('tiao','wan'));
   assert.equal(value(pure).multiplier,16);assert.equal(value(pure).name,'清碰');
   const melds=[{type:'pung',tile:'wan-1'},{type:'openKong',tile:'wan-4'},{type:'pung',tile:'tiao-2'},{type:'pung',tile:'tiao-5'}];
-  assert.equal(value(['wan-9','wan-9'],melds).multiplier,4);
-  assert.equal(value(['wan-9','wan-9'],melds.map(m=>({...m,tile:m.tile.replace('tiao','wan')}))).multiplier,16);
+  assert.equal(value(['wan-9','wan-9'],melds).multiplier,8);
+  assert.equal(value(['wan-9','wan-9'],melds.map(m=>({...m,tile:m.tile.replace('tiao','wan')}))).multiplier,32);
 });
 test('terminal pattern needs a terminal in every group and the pair',()=>{
   const valid=['wan-1','wan-2','wan-3','wan-7','wan-8','wan-9','tiao-1','tiao-2','tiao-3','tiao-7','tiao-8','tiao-9','wan-1','wan-1'];
@@ -63,9 +63,20 @@ test('closed-hand and no-terminal bonuses multiply while invalid hands have no v
   assert.equal(value(READY),null);
   assert.equal(winningHandValue([...READY,'wan-9'],[],'wan'),null);
 });
-test('concealed kongs permit closed-hand value but exposed melds do not',()=>{
+test('each completed kong gives exactly one root and only concealed kongs keep closed-hand',()=>{
   const hand=['wan-1','wan-2','wan-3','wan-4','wan-5','wan-6','tiao-6','tiao-7','tiao-8','wan-9','wan-9'];
-  assert.equal(value(hand,[{type:'concealedKong',tile:'tiao-2'}]).multiplier,2);
-  assert.equal(value(hand,[{type:'openKong',tile:'tiao-2'}]).multiplier,1);
-  assert.equal(value(hand,[{type:'concealedKong',tile:'tiao-2'}]).roots,0);
+  for(const type of ['concealedKong','openKong','addedKong','pung']){
+    const result=value(hand,[{type,tile:'tiao-2'}]);
+    assert.equal(result.appliedRoots,type==='pung'?0:1);
+    assert.equal(result.multiplier,type==='pung'?1:type==='concealedKong'?4:2);
+  }
+});
+test('only the wait completing a pung with its fourth copy gains a root',()=>{
+  const state=game(READY);
+  state.players.self.hand=['wan-2','wan-3','wan-4','wan-5','wan-6','tiao-6','tiao-7','tiao-8','wan-9','wan-9'];
+  state.players.self.melds=[{type:'pung',tile:'wan-1',source:'left'}];
+  const waits=analyzeWaitValues(state).waits;
+  assert.deepEqual(waits.map(w=>[w.tile,w.value.appliedRoots,w.value.multiplier,w.selfDrawValue.multiplier]),[
+    ['wan-1',1,2,4],['wan-4',0,1,2],['wan-7',0,1,2],
+  ]);
 });

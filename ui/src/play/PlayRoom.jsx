@@ -89,6 +89,7 @@ function WinSummary({win}) {
   return <span className="win-summary">
     <strong>{method!==name && `${method} · `}{name} {win.value.multiplier}倍</strong>
     <small>（{details}）</small>
+    {win.value.appliedRoots>0 && <small>根牌　{win.value.rootTiles.map(tileName).join('、')}</small>}
   </span>;
 }
 

@@ -1,4 +1,4 @@
-import {isWinningHand} from './hand-shape.js';
+import {winningTileCounts} from './hand-shape.js';
 import {TILE_IDS} from './tiles.js';
 
 const terminal=index=>index%9===0||index%9===8;
@@ -34,18 +34,19 @@ function terminalHand(counts,melds) {
   });
 }
 
-// Compound patterns contain their components. Independent bonuses follow
-// the user's 2026-10-20 stacking rules, then the 512 cap.
+// Compound patterns contain their components. Apply independent bonuses before the 512 cap.
 export function winningHandValue(hand,melds=[],missing=null,context={}) {
-  if(!isWinningHand(hand,melds,missing))return null;
+  const shape=winningTileCounts(hand,melds,missing);
+  if(!shape)return null;
   if(context.heavenly&&context.earthly||context.kongFlower&&!context.selfDraw||context.robKong&&context.selfDraw)return null;
   if((context.heavenly||context.earthly)&&melds.length||context.heavenly&&!context.selfDraw)return null;
   if(context.kongFlower&&!melds.some(m=>m.type!=='pung'))return null;
-  const counts=TILE_IDS.map(tile=>hand.filter(t=>t===tile).length);
+  const {counts,physical}=shape;
   const indices=[...hand,...melds.map(m=>m.tile)].map(tile=>TILE_IDS.indexOf(tile));
   const pure=new Set(indices.map(i=>Math.floor(i/9))).size===1;
   const generals=indices.every(i=>[1,4,7].includes(i%9));
-  const roots=counts.filter(n=>n===4).length;
+  const rootTiles=TILE_IDS.filter((_,i)=>physical[i]===4);
+  const roots=rootTiles.length;
   const pairs=melds.length===0&&counts.every(n=>n%2===0);
   const triplets=allTriplets(counts);
   const goldenHook=melds.length===4;
@@ -98,5 +99,5 @@ export function winningHandValue(hand,melds=[],missing=null,context={}) {
   const uncappedMultiplier=bonuses.reduce((n,b)=>n*b.multiplier,best.multiplier);
   const multiplier=Math.min(512,uncappedMultiplier),capped=uncappedMultiplier>512;
   const breakdown=[`${best.name}${best.multiplier}倍`,...bonuses.map(b=>`${b.name}${b.name==='根'?`（${appliedRoots}根）`:''}×${b.multiplier}`)].join(' × ')+` = ${multiplier}倍${capped?'（512倍封顶）':''}`;
-  return {name:best.name,patternMultiplier:best.multiplier,bonuses,roots,appliedRoots,multiplier,uncappedMultiplier,fan:Math.log2(multiplier),uncappedFan:Math.log2(uncappedMultiplier),capped,breakdown,scope:Object.values(context).some(Boolean)?'win':'hand'};
+  return {name:best.name,patternMultiplier:best.multiplier,bonuses,rootTiles,roots,appliedRoots,multiplier,uncappedMultiplier,fan:Math.log2(multiplier),uncappedFan:Math.log2(uncappedMultiplier),capped,breakdown,scope:Object.values(context).some(Boolean)?'win':'hand'};
 }

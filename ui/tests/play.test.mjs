@@ -4,6 +4,7 @@ import {analyzeDecision} from '../src/game/decision/agent.js';
 import {knownCounts, sortHand, TILE_IDS} from '../src/game/state.js';
 import {createMatch, exchangeThree, chooseMissing, tableView, botTurn, playAction} from '../src/play/match.js';
 import {rankedMove} from '../src/play/bot.js';
+import {settlementPattern} from '../src/play/settlement.js';
 
 function deal(seat=0, seed=17) {
   const random = [(seat + .5) / 4, seed / 2**32];
@@ -220,6 +221,50 @@ test('two winners share one removed discard and get separate payments', () => {
     {from:'self',to:'right',reason:'discardWin',amount:2},
     {from:'self',to:'top',reason:'discardWin',amount:2},
   ]);
+});
+
+test('a seven-wan kong and the fourth three-dot in a run pay two roots on the replacement win', () => {
+  const game = fixture([
+    ['wan-6','wan-6','wan-7','wan-7','wan-7','tong-3','tong-4'],
+    ['tong-2','tong-4','tong-4','tong-4','tong-5','tong-6','tong-7','wan-4','wan-5','wan-6','wan-7'],
+  ]);
+  game.players[0].missing = game.players[1].missing = 'tiao';
+  const take = tile => {
+    const index = game.wall.indexOf(tile);
+    assert.notEqual(index,-1);
+    return game.wall.splice(index,1)[0];
+  };
+  for (const [seat,tile] of [[0,'tong-3'],[0,'tong-9'],[1,'tong-8']]) {
+    for (let n=0;n<3;n++) take(tile);
+    game.players[seat].melds.push({id:game.emit('pung',seat,{tile,source:2}),type:'pung',source:2,tile});
+  }
+  game.wall.push(take('tong-2'));
+  game.wall.unshift(take('wan-3'),take('tong-2'));
+  game.actor = 1;
+  game.drawn = 'wan-7';
+  playAction(game,tableView(game),{type:'discard',tile:'wan-7'});
+  playAction(game,tableView(game),{type:'openKong',tile:'wan-7'});
+  assert.equal(game.drawn,'tong-2');
+  playAction(game,tableView(game),{type:'win'});
+  assert.deepEqual(tableView(game).scores,[50,-18,-16,-16]);
+  // The next winner takes two points from the opposite seat.
+  playAction(game,tableView(game),{type:'discard',tile:'wan-3'});
+  playAction(game,tableView(game),{type:'discard',tile:'tong-2'});
+  playAction(game,tableView(game),{type:'win'});
+  game.finishDraw();
+  game.assertValid();
+  const {scores, payments, state} = tableView(game);
+  const {value} = state.players.self.win;
+  assert.equal(value.multiplier,16);
+  assert.equal(value.appliedRoots,2);
+  assert.deepEqual(value.rootTiles,['wan-7','tong-3']);
+  assert.deepEqual(settlementPattern(value),{name:'2根',details:'2根×4、自摸×2、杠上开花×2'});
+  assert.deepEqual(payments,[
+    {from:'right',to:'self',reason:'openKong',amount:2},
+    ...['right','top','left'].map(from=>({from,to:'self',reason:'selfDraw',amount:16})),
+    {from:'top',to:'right',reason:'discardWin',amount:2},
+  ]);
+  assert.deepEqual(scores,[50,-16,-18,-16]);
 });
 
 test('a robbed added kong removes only the offered tile and does not add kong income', () => {

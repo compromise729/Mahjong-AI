@@ -343,6 +343,8 @@
   border-radius: 5px; background: #302719; color: #ffe7ac; font-size: 12px;
 }
 .immersive-table .drawn-tile { margin-left: calc(var(--unit)*.32); }
+/* Reserve the draw slot, then reveal the shell and ink in the same animation. */
+.immersive-table .drawn-tile:has(img:not([data-ready])) { visibility: hidden; animation: none; }
 .immersive-table .drawn-tile>.drawn-tile-label { color: #e2ecd9; bottom: -21px; white-space: nowrap; font-size: 10px; }
 .immersive-table .empty-hand { color: #d8e6ce; }
 .immersive-table .hand-tiles .own-public {

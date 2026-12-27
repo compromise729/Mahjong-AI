@@ -1,10 +1,24 @@
 import { memo } from 'react';
 import { tileName } from '../game/state.js';
 
+// Bundle the original artwork so a first draw never needs a separate request.
+const faces = import.meta.glob('../../../assets/tiles/{wan,tiao,tong}-[1-9].svg', {
+  query:'?raw', import:'default', eager:true,
+});
+const faceSources = Object.fromEntries(Object.entries(faces).map(([path, svg]) => {
+  const tile = path.split('/').pop().replace('.svg','');
+  return [tile, `data:image/svg+xml,${encodeURIComponent(svg)}`];
+}));
+
+function markFaceReady(event) {
+  event.currentTarget.dataset.ready = 'true';
+}
+
 export const Tile=memo(function Tile({ tile, back=false, standing=false, flat=false, selected=false, onClick, className='', disabled=false, label, stackOrder }) {
   const name=back?'未公开的牌':tileName(tile);
-  const revision=!back?(tile==='tiao-1'?'centered-long-tail-bird-v7':/^wan-[1-9]$/.test(tile)?'rounded-lower-crests-wan-v33':/^tong-[1-9]$/.test(tile)?'correct-ring-count-v19':/^tiao-[78]$/.test(tile)?'aligned-rounded-bamboo-v12':tile==='tiao-9'?'hollow-wave-nine-v11':/^tiao-[2-6]$/.test(tile)?'hollow-wave-bamboo-v10':null):null;
-  const image=<img src={`/tiles/${back?'back':tile}.svg${revision?`?v=${revision}`:''}`} alt={onClick?'':name} draggable="false" />;
+  const image=<img key={tile} data-tile={back?'back':tile} src={back?'/tiles/back.svg':faceSources[tile]}
+    onLoad={standing ? markFaceReady : undefined}
+    decoding="sync" alt={onClick?'':name} draggable="false" />;
   const body=standing&&back
     ? <span className="tile-standing-shell" aria-hidden="true"/>
     : flat&&back ? null : image;

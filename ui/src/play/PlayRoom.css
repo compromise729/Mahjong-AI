@@ -165,7 +165,8 @@
 .score-self { background: #ffffff0e; border-radius: 6px; }
 .score-line b { font-size: 18px; font-variant-numeric: tabular-nums; }
 .win-summary { min-width: 0; line-height: 1.55; }
-.win-summary small { display: block; color: #c2d6cb; font-size: 12px; margin-inline-start: -.5em; text-wrap: pretty; }
+.win-summary small { display: block; color: #c2d6cb; font-size: 12px; text-wrap: pretty; }
+.win-summary small:first-of-type { margin-inline-start: -.5em; }
 .score-plus { color: var(--gold); }
 .score-details { text-align: left; color: #d4e0d7; font-size: 13px; }
 .score-details summary { cursor: pointer; padding: 6px 8px; color: var(--gold); }

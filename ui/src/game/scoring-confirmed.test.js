@@ -13,9 +13,9 @@ test('bonuses multiply with every primary pattern and expose a reproducible brea
   const pure=['wan-3','wan-4','wan-5','wan-6','wan-7','wan-8','wan-6','wan-7','wan-8','wan-5','wan-5'];
   const value=handValue(pure,[{type:'concealedKong',tile:'wan-2'}],{selfDraw:true,kongFlower:true});
   assert.equal(value.patternMultiplier,4);
-  assert.deepEqual(value.bonuses.map(b=>b.name),['门前清','断幺九','自摸','杠上开花']);
-  assert.equal(value.multiplier,64);
-  assert.equal(value.fan,6);
+  assert.deepEqual(value.bonuses.map(b=>b.name),['门前清','断幺九','根','自摸','杠上开花']);
+  assert.equal(value.multiplier,128);
+  assert.equal(value.fan,7);
 });
 test('dragon pairs exclude root bonuses and seven-pairs families never add closed-hand',()=>{
   const hand=['wan-2','wan-2','wan-2','wan-2','wan-5','wan-5','tiao-2','tiao-2','tiao-5','tiao-5','tiao-8','tiao-8','wan-8','wan-8'];
@@ -29,7 +29,7 @@ test('dragon pairs exclude root bonuses and seven-pairs families never add close
 test('four kong families exclude roots and cap independent bonuses at 512',()=>{
   const melds=[{type:'concealedKong',tile:'wan-1'},{type:'openKong',tile:'wan-4'},{type:'addedKong',tile:'tiao-2'},{type:'concealedKong',tile:'tiao-5'}];
   const value=handValue(['wan-9','wan-9'],melds,{selfDraw:true,kongFlower:true});
-  assert.equal(value.name,'十八罗汉');assert.equal(value.roots,0);
+  assert.equal(value.name,'十八罗汉');assert.equal(value.roots,4);
   assert.equal(value.appliedRoots,0);assert.equal(value.multiplier,512);
   assert.equal(value.bonuses.some(b=>b.name==='根'),false);
   const heavenly=handValue([...READY,'wan-9'],[],{selfDraw:true,heavenly:true});
@@ -47,7 +47,7 @@ test('actual draw values recognize heavenly and kong flower while waits do not i
   kong=applyEvent(kong,{player:'self',type:'concealedKong',tile:'wan-9'});
   kong=applyEvent(kong,{player:'self',type:'draw',tile:'tiao-9'});
   const response=getSelfDrawResponse(kong);
-  assert.ok(response);assert.equal(response.value.multiplier,8);
+  assert.ok(response);assert.equal(response.value.multiplier,16);
   assert.ok(response.value.bonuses.some(b=>b.name==='杠上开花'));
 });
 test('held missing tiles permit other-suit pung and every kong is rejected without replacement tiles',()=>{
@@ -85,26 +85,26 @@ test('a delayed added kong permits the passed face only when its actual Hu value
     {player:'self',type:'discard',tile:'tong-2'},
     {player:'self',type:'draw',tile:'wan-4'},
   ])s=applyEvent(s,event);
-  assert.equal(getSelfDrawResponse(s).value.multiplier,2);
+  assert.equal(getSelfDrawResponse(s).value.multiplier,4);
   s=applyEvent(s,{player:'self',type:'addedKong',tile:'wan-1'});
-  assert.equal(s.players.self.passedWinValues['wan-4'].multiplier,2);
+  assert.equal(s.players.self.passedWinValues['wan-4'].multiplier,4);
   s=applyEvent(s,{player:'self',type:'draw',tile:'wan-4'});
   assert.ok(s.players.self.passedWins.includes('wan-4'));
-  assert.equal(getSelfDrawResponse(s).value.multiplier,4);
+  assert.equal(getSelfDrawResponse(s).value.multiplier,8);
   const result=analyzeDecision(s,{samples:0,searchDepth:0});
   assert.equal(result.recommendedAction.type,'win');
   assert.equal(applyEvent(s,getSelfDrawResponse(s).event).players.self.won,true);
 });
-test('kong replacement does not clear a passed face when losing a root offsets kong-flower bonus',()=>{
+test('a concealed kong keeps its root and the flower bonus increases the passed win',()=>{
   let s=game(['wan-1','wan-1','wan-1','wan-1','wan-2','wan-2','wan-3','wan-3','tiao-6','tiao-7','tiao-8','wan-9','wan-9']);
   s=applyEvent(s,{player:'self',type:'draw',tile:'wan-4'});
   assert.equal(getSelfDrawResponse(s).value.multiplier,8);
   s=applyEvent(s,{player:'self',type:'concealedKong',tile:'wan-1'});
   const before=s;s=applyEvent(s,{player:'self',type:'draw',tile:'wan-4'});
   assert.ok(s.players.self.passedWins.includes('wan-4'));
-  assert.equal(getSelfDrawResponse(s),null);
-  assert.throws(()=>applyEvent(s,{player:'self',type:'win',winType:'selfDraw',tile:'wan-4'}),/过手胡/);
-  assert.equal(analyzeDecision(s,{samples:0,searchDepth:0}).candidates.some(c=>c.type==='win'),false);
+  assert.equal(getSelfDrawResponse(s).value.multiplier,16);
+  assert.equal(applyEvent(s,getSelfDrawResponse(s).event).players.self.won,true);
+  assert.equal(analyzeDecision(s,{samples:0,searchDepth:0}).candidates.some(c=>c.type==='win'),true);
   assert.deepEqual(undo(s),before);
 });
 test('decision candidates use the same per-wait values without pretending these are net expected scores',()=>{

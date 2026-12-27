@@ -1,9 +1,10 @@
 import test, {after} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {createServer} from 'vite';
-import {createGame, createDemoGame, initializeGame, applyEvent, undo, concealedCount} from '../src/game/state.js';
+import {createGame, createDemoGame, initializeGame, applyEvent, undo, concealedCount, TILE_IDS} from '../src/game/state.js';
 
 const server=await createServer({server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}});
 after(()=>server.close());
@@ -13,6 +14,18 @@ const game=()=>initializeGame(createGame(),{hand:ready,missing:{self:'tong',left
 const render=state=>renderToStaticMarkup(createElement(Table,{state,selectedPlayer:'self',onSelectPlayer:()=>{},onSelectOwnTile:()=>{}}));
 const seat=(markup,id)=>markup.split(`data-player="${id}"`)[1].split('class="public-tiles"')[0];
 const count=(markup,pattern)=>[...markup.matchAll(pattern)].length;
+
+test('all 27 faces use the original SVG without a network request on first draw',async()=>{
+  const {Tile}=await server.ssrLoadModule('/src/components/Tile.jsx');
+  for(const tile of TILE_IDS){
+    const html=renderToStaticMarkup(createElement(Tile,{tile,standing:true}));
+    const src=html.match(/<img [^>]*src="([^"]+)"/)?.[1];
+    assert.ok(src?.startsWith('data:image/svg+xml,'),tile);
+    const original=await readFile(new URL(`../public/tiles/${tile}.svg`,import.meta.url),'utf8');
+    assert.equal(decodeURIComponent(src.split(',')[1]).replaceAll('\r\n','\n'),original.replaceAll('\r\n','\n'));
+    assert.match(html,/decoding="sync"/);
+  }
+});
 
 test('wind labels follow the dealer and the playing order in the shared hub',()=>{
   const state=createDemoGame();
@@ -129,6 +142,7 @@ test('a third win reveals every seat, including concealed kongs, with each winni
   assert.doesNotMatch(scores,/平胡/);
   assert.match(scores,/门前清 4倍.*（门前清×2、断幺九×2）/);
   assert.match(scores,/门前清 4倍.*（门前清×2、自摸×2）/);
+  assert.match(scores,/门前清 8倍.*（门前清×2、断幺九×2、根×2）.*根牌　五条/);
 });
 
 test('settlement leads with the largest pattern, keeps ties stable and shows the actual capped factors',async()=>{
@@ -158,8 +172,8 @@ for(const id of ['top','left','right']){
     assert.equal(count(html,/class="tile tile-back  tile-flat /g),concealedCount(state.players[id]));
     assert.equal(count(html,/class="tile   tile-flat /g),1);
     assert.equal(count(html,/tile-standing/g),0);
-    assert.match(html,/wan-9\.svg/);
-    if(winType==='discard')assert.equal(count(render(state),/src="\/tiles\/wan-9\.svg/g),1,'winning physical tile must leave the visible river');
+    assert.match(html,/data-tile="wan-9"/);
+    if(winType==='discard')assert.equal(count(render(state),/data-tile="wan-9"/g),1,'winning physical tile must leave the visible river');
     const restored=seat(render(undo(state)),id);
     assert.doesNotMatch(restored,/laid-tiles/);
     assert.equal(count(restored,/tile-standing /g),concealedCount(before.players[id]));
@@ -194,12 +208,12 @@ test('own missing suit moves to the right and dims after declaration without cha
     own.missing=suit;
     const html=render(state).split('class="hand-tiles"')[1].split('</section>')[0];
     const [group,draw]=html.split('class="drawn-tile"');
-    const cells=[...group.matchAll(/<button [^>]*class="([^"]+)"[^>]*><img [^>]*src="\/tiles\/([a-z]+-\d)\.svg/g)];
+    const cells=[...group.matchAll(/<button [^>]*class="([^"]+)"[^>]*><img [^>]*data-tile="([a-z]+-\d)"/g)];
     const missing=t=>t.split('-')[0]===suit;
     assert.deepEqual(cells.map(m=>m[2]),[...rack.filter(t=>!missing(t)),...rack.filter(missing)]);
     for(const [,classes,tile] of cells) assert.equal(classes.includes('is-missing'),missing(tile));
     assert.equal(draw.includes('is-missing'),suit==='tong');
-    assert.match(draw,/tong-5\.svg/);
+    assert.match(draw,/data-tile="tong-5"/);
     assert.deepEqual(own.hand,original);
   }
 });
