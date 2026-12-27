@@ -1,7 +1,12 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { fileURLToPath } from "node:url";
 
 export default defineConfig({
+  // Keep the simulator's physical tile and settlement checks in browser builds.
+  resolve: {
+    alias: { "node:assert/strict": fileURLToPath(new URL("./src/play/assert.js", import.meta.url)) },
+  },
   build: {
     outDir: "dist/client",
   },

@@ -53,7 +53,12 @@
 .immersive-table .seat-badge:disabled { opacity: 1; }
 .immersive-table .seat-badge:hover:not(:disabled) { background: #365d42; }
 .immersive-table .seat-selected { outline: 2px solid #cebd7c; outline-offset: 2px; }
-.immersive-table .seat-name { color: #efe9d3; font-size: 18px; }
+.immersive-table .seat-name { color: #efe9d3; font-size: 18px; display: inline-flex; align-items: center; gap: .3em; }
+.immersive-table .dealer-mark {
+  display: inline-grid; place-items: center; font: bold .83em/1 "Microsoft YaHei",sans-serif;
+  width: 1.45em; height: 1.45em; border-radius: 50%; color: #49320e;
+  background: linear-gradient(#ffe6a0,#d7a553); box-shadow: inset 0 0 0 1px #ffda82;
+}
 .immersive-table .hand-count { color: #bdd0bb; font-size: 10px; }
 .immersive-table .missing-badge { font-size: 10px; padding: 4px 8px; }
 .immersive-table .label-left .seat-badge, .immersive-table .label-right .seat-badge { flex-direction: column; }
@@ -73,7 +78,18 @@
 .immersive-table .center-self { bottom: 7px; left: 50%; width: 66%; transform: translateX(-50%); }
 .immersive-table .center-left { left: 7px; top: 50%; height: 60%; width: 26px; writing-mode: vertical-rl; transform: translateY(-50%); padding: 8px 4px; }
 .immersive-table .center-right { right: 7px; top: 50%; height: 60%; width: 26px; writing-mode: vertical-rl; transform: translateY(-50%); padding: 8px 4px; }
-.immersive-table .center-seat.active { color: #f3dda6; background: #6c5931; }
+.immersive-table .center-seat.dealer { color: #ffda85; background: #584a34; }
+.immersive-table .center-seat.on-turn { color: #2a261d; background: #ffda85; box-shadow: 0 0 10px #ffcc634f; }
+.immersive-table .table-center-seats .center-seat {
+  font-weight: bold; line-height: 1; display: grid; place-items: center;
+  font-size: clamp(10px, calc(var(--hub-width)*.07), 17px);
+  padding: 0; writing-mode: horizontal-tb;
+}
+.immersive-table .center-seat:is(.center-top,.center-self) { height: 13%; }
+.immersive-table .center-seat:is(.center-left,.center-right) { width: 13%; }
+.immersive-table .center-top b { transform: rotate(180deg); }
+.immersive-table .center-left b { transform: rotate(90deg); }
+.immersive-table .center-right b { transform: rotate(-90deg); }
 /* One centered flex row per player. Labels never contribute to the row
    dimensions. Side seats rotate around the center, including all melds. */
 .immersive-table .opponent {
@@ -93,13 +109,13 @@
 /* Reduce the far row's perspective flare as a group. Keep 10deg of depth
    and restore the felt's foreshortening, anchored below the ivory lip. */
 .immersive-table .player-top .public-tiles,
-.immersive-table .player-top.player-won .concealed-tiles {
+.immersive-table .player-top.player-laid .concealed-tiles {
   transform-origin: center 125%;
   transform: rotateX(calc(10deg - var(--tilt))) scaleY(var(--far-flat-scale));
 }
 /* The crown and back are already projected into a single upright plane.
    Undo the felt tilt once for the entire row, including its separate draw. */
-.immersive-table .player-top:not(.player-won) .concealed-tiles {
+.immersive-table .player-top:not(.player-laid) .concealed-tiles {
   /* Keep the rounded foot and its contact shadow above the felt plane. */
   transform-origin: center 116%;
   transform: rotateX(calc(-1 * var(--tilt)));
@@ -127,8 +143,8 @@
 .immersive-table .opponent .opponent-draw { margin-right: var(--draw-gap); }
 .immersive-table .player-left .opponent-draw { margin: 0 0 0 var(--draw-gap); z-index: 20; }
 .immersive-table .player-right .opponent-draw { margin-right: calc(var(--unit)*1.24); }
-.immersive-table .player-won .opponent-win { margin-right: calc(var(--unit)*.55); }
-.immersive-table .player-left.player-won .opponent-win { margin: 0 0 0 calc(var(--unit)*.55); }
+.immersive-table .player-laid .opponent-win { margin-right: calc(var(--unit)*.55); }
+.immersive-table .player-left.player-laid .opponent-win { margin: 0 0 0 calc(var(--unit)*.55); }
 .immersive-table .meld-list { gap: calc(var(--unit)*.52); }
 .immersive-table .meld { position: relative; }
 .immersive-table .meld-tiles .tile { width: var(--meld-width); }
@@ -165,15 +181,15 @@
 /* The feet are individually rounded, but touching tiles cast a single
    continuous shadow. Leave the gap before a separate draw clear. */
 .immersive-table .player-top .tile-standing::after { content: none; }
-.immersive-table .player-top:not(.player-won) :is(.concealed-tiles,.opponent-draw)::before {
+.immersive-table .player-top:not(.player-laid) :is(.concealed-tiles,.opponent-draw)::before {
   content: ""; position: absolute; pointer-events: none; z-index: -1;
   inset: auto 1px 0; height: 6%; border-radius: 3px;
   background: #041e1766; box-shadow: 1px 2px 4px #041e1799;
 }
-.immersive-table .player-top:not(.player-won) .concealed-tiles:has(>.opponent-draw)::before {
+.immersive-table .player-top:not(.player-laid) .concealed-tiles:has(>.opponent-draw)::before {
   left: calc(var(--unit) + var(--draw-gap) + 1px);
 }
-.immersive-table .player-top:not(.player-won) .opponent-draw-label { bottom: calc(100% + var(--unit)*.2); }
+.immersive-table .player-top:not(.player-laid) .opponent-draw-label { bottom: calc(100% + var(--unit)*.2); }
 .immersive-table :is(.player-left,.player-right) .tile-standing-shell { inset: 9.259% -50%; }
 .immersive-table .tile-standing::after, .immersive-table .tile-flat::after {
   content: ""; position: absolute; inset: 12% 3% 1%; border-radius: 10%;
@@ -186,13 +202,13 @@
 /* With the left rail rotated 90 degrees, negative local Y is screen-right.
    Keep the shadow on the felt, behind the row and clear of the draw gap. */
 .immersive-table .player-left .tile-standing::after { content: none; }
-.immersive-table .player-left:not(.player-won) :is(.concealed-tiles,.opponent-draw)::before {
+.immersive-table .player-left:not(.player-laid) :is(.concealed-tiles,.opponent-draw)::before {
   content: ""; position: absolute; z-index: -1; pointer-events: none;
   inset: 4% calc(-.38 * var(--unit)) 57% calc(.38 * var(--unit));
   border-radius: calc(.1 * var(--unit));
   background: #09251c55; box-shadow: 0 -2px 5px #061d1680;
 }
-.immersive-table .player-left:not(.player-won) .concealed-tiles:has(>.opponent-draw)::before {
+.immersive-table .player-left:not(.player-laid) .concealed-tiles:has(>.opponent-draw)::before {
   right: calc(var(--draw-gap) + .62 * var(--unit));
 }
 .immersive-table .tile-flat {
@@ -220,25 +236,25 @@
 }
 /* Adjacent bevels already shade the seams. Cast one shadow on the felt
    so individual tile shadows never darken the next tile's edge. */
-.immersive-table .laid-backs {
+.immersive-table .laid-tiles {
   position: relative; display: flex; flex-direction: inherit; --body-width: var(--unit);
 }
 .immersive-table .meld-tiles { --body-width: var(--meld-width); }
-.immersive-table :is(.laid-backs,.meld-tiles) > .tile-flat::after {
+.immersive-table :is(.laid-tiles,.meld-tiles) > .tile-flat::after {
   content: none;
 }
-.immersive-table :is(.laid-backs,.meld-tiles)::before {
+.immersive-table :is(.laid-tiles,.meld-tiles)::before {
   content: ""; position: absolute; pointer-events: none; z-index: -1;
   inset: 18% calc(.045 * var(--body-width)) -10%; border-radius: calc(.09 * var(--body-width));
   background: #061d1640; box-shadow: 1px 3px 5px #061d1699;
 }
-.immersive-table :is(.player-left,.player-right) :is(.laid-backs,.meld-tiles)::before {
+.immersive-table :is(.player-left,.player-right) :is(.laid-tiles,.meld-tiles)::before {
   top: 5%; bottom: 5%;
   transform: translateX(calc(var(--rise) * var(--body-width)));
   box-shadow: 3px 0 4px #061d1699;
 }
 /* Carry the fine contact line through the pale lip, fading at both radii. */
-.immersive-table .player-top .laid-backs > .tile + .tile::after {
+.immersive-table .player-top .laid-tiles > .tile + .tile::after {
   content: ""; inset: -5% 0 -9% auto; width: 1px; transform: translateX(50%);
   z-index: 1; box-shadow: none; border-radius: 0;
   background: linear-gradient(transparent, #092c202e 6% 82%, #10271e47 94%, transparent);
@@ -256,12 +272,23 @@
   position: absolute; left: 50%; top: var(--hub-y); width: var(--hub-width);
   height: var(--hub-height); transform: translate(-50%, -50%);
   --river-inset: clamp(10px,1.4cqw,20px);
-  --river-space: calc(var(--table-height)*.35 - var(--hub-height)/2 - 32px);
+  /* Reserve two rows of flat tiles between the hub and the standing hand.
+     Leave room for the body, the raised edge of the last tile and the gap. */
+  --river-depth: calc(var(--table-height)*.35 - var(--hub-height)/2 - 40px);
+  --side-depth: calc(31cqw - var(--hub-width)/2 - var(--river-inset) - 28px);
+  --river-unit: min(var(--public-width), (var(--river-depth) - 4px)/2.7,
+    (var(--side-depth) - 6px)/4.05, (var(--hub-height) - 9px)/6);
 }
-.immersive-table .table-river { position: absolute; width: max-content; }
+.immersive-table .table-river {
+  position: absolute; width: max-content;
+  --river-width: min(var(--river-unit), 54cqw / var(--columns) - 1px);
+}
+.immersive-table :is(.river-left,.river-right) {
+  --river-width: min(var(--river-unit), (var(--hub-height) - 3px) / var(--columns) - 1px,
+    (var(--side-depth) / var(--rows) - 2px) / 1.35);
+}
 .immersive-table .table-river .river {
-  --river-width: min(var(--public-width), (var(--river-space)/var(--rows, 1) - 2px)/1.35);
-  display: grid; grid-template-columns: repeat(6, var(--river-width)); gap: 2px 1px;
+  display: grid; grid-template-columns: repeat(var(--columns), var(--river-width)); gap: 2px 1px;
 }
 .immersive-table .river .tile { width: var(--river-width); }
 .immersive-table .river-top { top: calc(-1 * var(--river-inset)); left: 50%; transform: rotate(180deg) translateX(-50%); transform-origin: 0 0; }
@@ -300,6 +327,7 @@
   transition: transform 135ms ease-out; opacity: 1;
 }
 .immersive-table .hand-tiles .tile-standing>img { top: 8%; height: 92%; }
+.immersive-table .hand-tiles .tile-standing.is-missing { filter: brightness(.85); }
 .immersive-table .hand-tiles .tile-standing::after { box-shadow: 1px 4px 5px #0e201b90; }
 .immersive-table .hand-tiles button.tile-standing:where(:hover:not(:disabled),:focus-visible) {
   transform: translateY(-7px); z-index: 1;
@@ -372,8 +400,10 @@
   .immersive-table .table-surface { inset-inline: 10%; border-width: 10px; }
   .immersive-table .opponent { --unit: min(25px, var(--span)/var(--units)); --span: 87cqw; }
   .immersive-table .player-top { top: 19%; }
-  .immersive-table .discard-area { --river-space: calc(134px - var(--hub-height)/2); }
-  .immersive-table :is(.river-left,.river-right) { --river-space: calc(35cqw - var(--hub-width)/2 - 20px); }
+  .immersive-table .discard-area {
+    --river-depth: calc(134px - var(--hub-height)/2);
+    --side-depth: calc(35cqw - var(--hub-width)/2 - 24px);
+  }
   .immersive-table :is(.player-left,.player-right) :is(.meld-label,.opponent-draw-label) { margin-block: 5px; }
   .immersive-table .player-left :is(.meld-label,.opponent-draw-label) { top: calc(100% + 4px); bottom: auto; }
   .immersive-table .player-right :is(.meld-label,.opponent-draw-label) { bottom: calc(100% + 4px); top: auto; }
