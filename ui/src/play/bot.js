@@ -1,4 +1,4 @@
-import {createDecisionClient} from '../game/decision/client.js';
+import {rankPolicy} from '../policy/rank.js';
 
 export function rankedMove(actions, result) {
   for (const candidate of result.candidates) {
@@ -8,17 +8,11 @@ export function rankedMove(actions, result) {
   throw new Error('机器人未能完成出牌');
 }
 
-// A replacement policy receives one seat's masked view and legal moves.
-// Returning a cancel function keeps late worker replies out of a new deal.
+// The game owns the delay between moves and cancels it on a new deal.
 export function requestBotMove({state, actions}, onMove, onError) {
-  if (actions.length === 1) {
-    onMove(actions[0]);
-    return;
-  }
-  const client = createDecisionClient();
-  return client.run(state, ({result, stage}) => {
-    if (stage === 'basic') return;
-    try { onMove(rankedMove(actions, result)); }
-    catch (error) { onError(error); }
-  });
+  try {
+    const [move]=rankPolicy(state, actions);
+    if(!move) throw Error('没有合法动作');
+    onMove(move);
+  } catch (error) { onError(error); }
 }

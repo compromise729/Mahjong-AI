@@ -1,5 +1,12 @@
-import {analyzeDecision} from '../src/game/decision/agent.js';
+import {analyzeDecision as analyzeEvidence} from '../src/game/decision/agent.js';
+import {rerankDecision} from '../src/policy/decision.js';
 import {createDemoGame,createGame,initializeGame,applyEvent} from '../src/game/state.js';
+
+function analyzeDecision(state,options){
+  const start=performance.now();
+  const result=rerankDecision(state,analyzeEvidence(state,options));
+  return {...result,elapsedMs:Math.round(performance.now()-start)};
+}
 
 const hand=['wan-1','wan-2','wan-3','wan-4','wan-5','wan-6','tiao-2','tiao-3','tiao-4','tiao-6','tiao-7','tiao-8','wan-9'];
 function drawn(tile){let s=initializeGame(createGame(),{hand,dealerSeat:'left',missing:{self:'tong',left:'tong',top:'tong',right:'tong'}});s=applyEvent(s,{player:'left',type:'discard',tile:'wan-8'});return applyEvent(s,{player:'self',type:'draw',tile});}

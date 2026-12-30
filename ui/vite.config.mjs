@@ -9,6 +9,14 @@ export default defineConfig({
   },
   build: {
     outDir: "dist/client",
+    // Keep the actor weights cacheable across unrelated UI releases.
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.endsWith("/src/policy/weights.js")) return "ppo03-weights";
+        },
+      },
+    },
   },
   optimizeDeps: {
     include: ["react", "react-dom/client"],

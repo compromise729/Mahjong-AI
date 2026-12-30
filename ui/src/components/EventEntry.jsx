@@ -67,6 +67,6 @@ export function EventEntry({state,entry,setEntry,onRecord,onRespond,onUndo,onSet
       <aside className="recent-events"><h3><ClockCounterClockwiseIcon size={19}/>近期记录</h3>{events.map((event,i)=><div className="event-row" key={event.id}><span>{PLAYER_NAMES[event.player]}</span><span>{event.heavenly?'天胡':EVENT_NAMES[event.type]}</span><strong>{event.type==='win'&&event.winType==='selfDraw'&&!event.heavenly?'自摸':event.tile?tileName(event.tile):'牌背'}</strong>{i===0 && <small>最近</small>}</div>)}{!events.length && <p className="muted">还没有摸打记录</p>}</aside>
     </div>
     <WaitsPanel state={state} discardTile={player==='self'&&type==='discard'?tile:null}/>
-    <div className="analysis-status"><LightbulbIcon size={20}/><strong>AI决策</strong><span>已接入攻防基线 · 建议见上方面板</span><small>牌局仅保留在当前页面</small></div>
+    <div className="analysis-status"><LightbulbIcon size={20}/><strong>AI决策</strong><span>PPO-03 · 建议见上方面板</span><small>牌局仅保留在当前页面</small></div>
   </section>;
 }

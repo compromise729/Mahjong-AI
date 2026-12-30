@@ -5,6 +5,7 @@ import {PLAYER_NAMES,tileName} from '../game/state.js';
 import {observe} from '../game/decision/observation.js';
 import {createDecisionClient} from '../game/decision/client.js';
 import {actionLabel} from '../game/decision/agent.js';
+import {rerankDecision} from '../policy/decision.js';
 
 const distance=n=>n===-1?'已成胡':n===0?'听牌':`${n}向听`;
 function riskLabel(candidate){
@@ -20,7 +21,16 @@ export function DecisionPanel({state,onSelectDiscard,onRespond}){
   const observation=useMemo(()=>{try{return observe(state);}catch(error){return {stateKey:null,error:error.message};}},[state]);
   useEffect(()=>{
     if(observation.error)return;
-    const client=createDecisionClient();client.run(observation.state,setUpdate);
+    const client=createDecisionClient();
+    client.run(observation.state,update=>{
+      try{
+        const result=rerankDecision(observation.state,update.result);
+        setUpdate({...update,result});
+      }catch(error){
+        console.error('PPO-03',error);
+        setUpdate({...update,error:'模型分析未完成，当前使用规则建议。'});
+      }
+    });
     return ()=>client.dispose();
   },[observation]);
   const result=update?.result?.stateKey===observation.stateKey?update.result:null;
@@ -32,7 +42,7 @@ export function DecisionPanel({state,onSelectDiscard,onRespond}){
     else onRespond(action.event,result.stateKey);
   };
   return <section className="decision-panel" aria-label="智能决策建议" aria-busy={Boolean(loading||refining)}>
-    <div className="decision-heading"><div><LightbulbIcon size={20}/><h2>决策建议</h2></div><span role="status">{loading?'正在分析当前牌局…':refining?'基础建议 · 正在比较隐藏牌样本':result?.status==='ready'?`${result.stage??4}人阶段 · 攻防基线`:'规则与牌效率分析'}</span></div>
+    <div className="decision-heading"><div><LightbulbIcon size={20}/><h2>决策建议</h2></div><span role="status">{loading?'正在分析当前牌局…':refining?'正在核对风险样本':result?.status==='ready'?`${result.stage??4}人阶段 · ${result.method==='PPO-03'?'PPO-03':'规则建议'}`:'规则与牌效率分析'}</span></div>
     {observation.error&&<p className="decision-empty">{observation.error}</p>}
     {result&&!recommended&&<p className="decision-empty">{result.message||'等待自己的决策机会。'}</p>}
     {recommended&&<>
@@ -49,11 +59,11 @@ export function DecisionPanel({state,onSelectDiscard,onRespond}){
           {recommended.search&&<p>短程牌效率：完成{recommended.search.samples}组、最多{recommended.search.depth}次后续摸牌；{recommended.search.note}</p>}
           {result.unresolved.map(a=><p key={a.id}>{actionLabel(a)}：{a.reason}</p>)}
           <h4>方法与限制</h4><ul>{result.limitations.map(note=><li key={note}>{note}</li>)}</ul>
-          <p>未见牌包含对手暗手，不等于牌墙存量。采样命中次数不是实局概率；当前尚无经对局验证的净得分模型。</p>
+          <p>未见牌包含对手暗手，不等于牌墙存量。采样命中次数不能直接换算成实局概率。</p>
           <p>算法 {result.agentVersion} · 规则 {result.rulesKey} · 种子 {result.seed} · {result.elapsedMs}ms</p>
         </div>
       </details>
-      <p className="decision-note">{update.error||'建议由当前牌局实时计算。风险证据与启发式排序尚未经实战校准，不代表最优得分。'}</p>
+      <p className="decision-note">{update.error||'建议只使用当前可见信息。风险提示和候选顺序不代表预期净得分。'}</p>
     </>}
   </section>;
 }
